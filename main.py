@@ -302,6 +302,38 @@ class VideoCaptureThread:
     def isOpened(self):
         return self.cap.isOpened()
 
+class VideoWriterThread:
+    """Asynchronous video writing to guarantee perfect real-time playback speed."""
+    def __init__(self, filename, fourcc, fps, frame_size):
+        self.video_out = cv2.VideoWriter(filename, fourcc, fps, frame_size)
+        self.fps = fps
+        self.frame_duration = 1.0 / fps
+        self.latest_frame = None
+        self.running = True
+        self.thread = threading.Thread(target=self.update, daemon=True)
+
+    def start(self):
+        self.thread.start()
+        return self
+
+    def write(self, frame):
+        self.latest_frame = frame
+
+    def update(self):
+        while self.running:
+            start_time = time.time()
+            if self.latest_frame is not None:
+                self.video_out.write(self.latest_frame)
+            elapsed = time.time() - start_time
+            sleep_time = self.frame_duration - elapsed
+            if sleep_time > 0:
+                time.sleep(sleep_time)
+
+    def release(self):
+        self.running = False
+        self.thread.join(timeout=1.0)
+        self.video_out.release()
+
 def start_gps_server():
     server = HTTPServer(('0.0.0.0', 8080), GPSHTTPRequestHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -373,10 +405,12 @@ def main():
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     fps = cap.get(cv2.CAP_PROP_FPS)
-    if not fps or fps != fps: # Handle 0 or NaN
+    if not fps or fps <= 0 or fps != fps: # Handle 0 or NaN
         fps = 30.0
+    # Hardcode FPS to 30.0 to prevent OpenCV Mac bugs from returning weird hardware framerates
+    fps = 30.0
     fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-    video_out = cv2.VideoWriter(video_filename, fourcc, fps, (width, height))
+    video_out = VideoWriterThread(video_filename, fourcc, fps, (width, height)).start()
     print(f"Recording video to: {video_filename}")
     print(f"Logging GPS to: {csv_filename}")
     
