@@ -7,7 +7,7 @@ This project is a real-time DashCam application that captures video feed from a 
 * **Real-time YOLO Object Detection**: Runs inference on the camera stream to detect and annotate objects.
 * **iPhone GPS Telemetry Integration**: Runs a lightweight background server that gets high-accuracy GPS coordinates (latitude, longitude, speed, heading, altitude) via an HTML5 Geolocation client on the iPhone.
 * **Automated USB Port Forwarding**: Launches `iproxy` to map the iPhone's `localhost` to the Mac, satisfying iOS Safari's strict "secure context" requirement for Geolocation.
-* **CSV Logging**: Automatically logs all coordinates, speed, and heading data to `gps_log.csv` for downstream analysis.
+* **CSV Logging**: Automatically logs all coordinates, speed, and heading data to `stream/gps_log_{session_id}.csv` for downstream analysis.
 * **Translucent Video HUD**: Renders a clean telemetry heads-up display directly onto the annotated video stream.
 
 ---
@@ -49,8 +49,8 @@ This project is a real-time DashCam application that captures video feed from a 
 6. Press `q` in the video window to quit.
 
 ### Telemetry Logs
-All location data is continuously written to `gps_log.csv` in the root of the project with the following columns:
-`local_time, iphone_timestamp, latitude, longitude, speed_mph, heading, altitude_m, accuracy_m`
+All location data is continuously written to `stream/gps_log_{session_id}.csv` along with a video recording at `stream/dashcam_{session_id}.mp4`. The CSV log contains the following columns:
+`local_time, iphone_timestamp, latitude, longitude, speed_mph, heading, altitude_m, accuracy_m, frame_index`
 
 ---
 
